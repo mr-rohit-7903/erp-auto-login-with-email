@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ERP Auto Login - IITKGP</title>
+    <!-- Modern Premium Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+
+  <body>
+    <div class="box-container" id="boxContainer">
+      <!-- Main Content Container (Box 1) -->
+      <div class="box1-content">
+        <main class="panel-container" id="panelContainer">
+          <!-- PANEL: HOME -->
+          <section id="panel-home" class="panel">
+            <div class="panel-section">
+              <p class="panel-group-label">Quick Links</p>
+              <hr class="panel-group-divider" />
+              <a href="https://erp.iitkgp.ac.in/IIT_ERP3/home.htm" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#mortar-board"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Academic</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+              <a href="https://erp.iitkgp.ac.in/IIT_ERP3/home.htm" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#home"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Home</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+              <a href="https://erp.iitkgp.ac.in/IIT_ERP3/menulist.htm?module_id=26" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#briefcase"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>CDC</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+            </div>
+
+            <div class="panel-section">
+              <p class="panel-group-label">Miscellaneous</p>
+              <hr class="panel-group-divider" />
+              <a href="https://chrome.google.com/webstore/detail/erp-auto-login-iitkgp/hianmedhblomknonbbmalncjjffdligl" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#star"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Rate this addon</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+              <a href="https://forms.gle/eZ8Tz7WxeNPyEax78" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#external-discuss"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Write a feedback</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+            </div>
+
+            <div class="panel-section">
+              <p class="panel-group-label">Sources</p>
+              <hr class="panel-group-divider" />
+              <a href="#panel-about" class="panel-group-item panel-link">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#info"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>About</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#chevron-right"></use></svg>
+                </div>
+              </a>
+              <a href="#panel-preferences" class="panel-group-item panel-link">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#gear"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Preferences</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#chevron-right"></use></svg>
+                </div>
+              </a>
+            </div>
+
+            <div class="panel-section">
+              <p class="panel-group-label">Status</p>
+              <button id="status" class="status-btn">
+                <svg class="icon"><use id="statusIcon" href="assets/sprite.svg#warning"></use></svg>
+                <span id="statusText">Attention required!</span>
+                <svg class="chevron"><use href="assets/sprite.svg#chevron-up"></use></svg>
+              </button>
+            </div>
+          </section>
+
+          <!-- PANEL: ABOUT -->
+          <section id="panel-about" class="panel">
+            <header class="panel-header">
+              <a href="#panel-home" class="panel-header-start panel-link">
+                <svg><use href="assets/sprite.svg#chevron-left"></use></svg>
+              </a>
+              <div class="panel-header-middle">
+                <h2>About</h2>
+              </div>
+              <div class="panel-header-end">
+                <svg><use href="assets/sprite.svg#info"></use></svg>
+              </div>
+            </header>
+
+            <div class="panel-section">
+              <p class="panel-group-label">Developer Contact</p>
+              <hr class="panel-group-divider" />
+              <a href="https://t.me/siddsarkar" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#airplane"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Telegram</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+              <a href="https://siddsarkar.github.io" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#web"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Website</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+            </div>
+
+            <div class="panel-section">
+              <p class="panel-group-label">Sources</p>
+              <hr class="panel-group-divider" />
+              <a href="https://github.com/siddsarkar/iitkgp-erp-auto-login-extension" target="_blank" rel="noopener noreferrer" class="panel-group-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#github"></use></svg>
+                </div>
+                <div class="panel-group-item-middle">
+                  <h2>Github</h2>
+                </div>
+                <div class="panel-group-item-end">
+                  <svg><use href="assets/sprite.svg#external-link"></use></svg>
+                </div>
+              </a>
+            </div>
+
+            <div class="panel-footer">
+              designed & developed by
+              <a target="_blank" href="https://github.com/siddsarkar" rel="noopener noreferrer">siddharth</a>
+              with <span>❤</span>
+            </div>
+          </section>
+
+          <!-- PANEL: PREFERENCES -->
+          <section id="panel-preferences" class="panel">
+            <header class="panel-header">
+              <a href="#panel-home" class="panel-header-start panel-link">
+                <svg><use href="assets/sprite.svg#chevron-left"></use></svg>
+              </a>
+              <div class="panel-header-middle">
+                <h2>Preferences</h2>
+              </div>
+              <div class="panel-header-end">
+                <svg><use href="assets/sprite.svg#info"></use></svg>
+              </div>
+            </header>
+
+            <div class="panel-section">
+              <p class="panel-group-label">General Settings</p>
+              <hr class="panel-group-divider" />
+              
+              <div class="panel-group-item checkbox-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#key"></use></svg>
+                </div>
+                <label for="autoLogin" class="panel-group-item-middle">
+                  <h2>Autologin</h2>
+                </label>
+                <div class="panel-group-item-end">
+                  <label class="switch">
+                    <input type="checkbox" name="autologin" id="autoLogin" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="panel-group-item checkbox-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#asterisk"></use></svg>
+                </div>
+                <label for="useAltPINDialog" class="panel-group-item-middle">
+                  <h2>Alternate PIN Dialog</h2>
+                </label>
+                <div class="panel-group-item-end">
+                  <label class="switch">
+                    <input type="checkbox" name="useAltPINDialog" id="useAltPINDialog" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="panel-group-item checkbox-item flex-col-item">
+                <div class="flex-row-header">
+                  <div class="panel-group-item-start">
+                    <svg><use href="assets/sprite.svg#mail"></use></svg>
+                  </div>
+                  <label for="gmailOtpEnabled" class="panel-group-item-middle">
+                    <h2>Gmail OTP Auto-fetch</h2>
+                  </label>
+                  <div class="panel-group-item-end">
+                    <label class="switch">
+                      <input type="checkbox" name="gmailOtpEnabled" id="gmailOtpEnabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+                
+                <div id="gmail_settings" class="sub-panel-settings" style="display: none;">
+                  <div class="form-textbox">
+                    <label class="sub-label" for="googleClientId">Google OAuth Client ID</label>
+                    <input type="text" id="googleClientId" class="settings-input" placeholder="paste Client ID here" />
+                  </div>
+                  
+                  <div class="form-textbox">
+                    <label class="sub-label">OAuth Redirect URI</label>
+                    <input type="text" id="oauthRedirectUri" readonly class="settings-input readonly-input" />
+                    <span class="help-desc">Copy this to Google Cloud Console > Authorized redirect URIs</span>
+                  </div>
+
+                  <div class="form-textbox">
+                    <label class="sub-label" for="gmailSearchQuery">Gmail Search Query</label>
+                    <input type="text" id="gmailSearchQuery" class="settings-input" placeholder="from:erpkgp@adm.iitkgp.ac.in subject:OTP" />
+                  </div>
+
+                  <div class="form-textbox" style="flex-direction: row; align-items: center; justify-content: space-between; margin-top: 4px; margin-bottom: 8px;">
+                    <label class="sub-label" for="deleteOtpAfterAutofill" style="margin-bottom: 0; cursor: pointer; user-select: none;">Delete OTP after filling</label>
+                    <label class="switch">
+                      <input type="checkbox" id="deleteOtpAfterAutofill" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="btn-row">
+                    <button type="button" id="authorizeGmailBtn" class="btn btn-primary btn-sm">
+                      Authorize
+                    </button>
+                    <button type="button" id="clearAuthBtn" class="btn btn-secondary btn-sm">
+                      Disconnect
+                    </button>
+                  </div>
+                  <div id="authStatus" class="status-msg"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <p class="panel-group-label">Select Theme</p>
+              <hr class="panel-group-divider" />
+              <div class="select-container">
+                <div class="select-icon">
+                  <svg><use href="assets/sprite.svg#moon"></use></svg>
+                </div>
+                <select name="theme_select" id="theme_select" class="select-input">
+                  <option value="light">Light Theme</option>
+                  <option value="dark">Dark Theme</option>
+                </select>
+              </div>
+
+              <div class="panel-group-item checkbox-item">
+                <div class="panel-group-item-start">
+                  <svg><use href="assets/sprite.svg#image"></use></svg>
+                </div>
+                <label for="theme-bg" class="panel-group-item-middle">
+                  <h2>Theme Background</h2>
+                </label>
+                <div class="panel-group-item-end">
+                  <label class="switch">
+                    <input type="checkbox" name="theme-bg" id="theme-bg" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <p class="panel-group-label">Landing Page</p>
+              <hr class="panel-group-divider" />
+              <div class="select-container">
+                <div class="select-icon">
+                  <svg><use href="assets/sprite.svg#mortar-board"></use></svg>
+                </div>
+                <select name="landing_page" id="landing_page" class="select-input">
+                  <option value="https://erp.iitkgp.ac.in/IIT_ERP3/home.htm">Home (Default)</option>
+                  <option value="https://erp.iitkgp.ac.in/IIT_ERP3/menulist.htm?module_id=16">Academic</option>
+                  <option value="https://erp.iitkgp.ac.in/IIT_ERP3/menulist.htm?module_id=30">Guest House</option>
+                  <option value="https://erp.iitkgp.ac.in/IIT_ERP3/menulist.htm?module_id=26">CDC</option>
+                </select>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Footer Branding Bar (Box 1 Side) -->
+      <div class="box1-side">
+        <div class="footer-bar">
+          <div class="logo-wrapper">
+            <div class="iitkgp-logo"></div>
+          </div>
+          <div class="footer-text">
+            <h2>ERP Auto Login - IITKGP</h2>
+            <small>Copyright © 2026</small>
+          </div>
+          <a href="https://github.com/siddsarkar/iitkgp-erp-auto-login-extension" target="_blank" rel="noopener noreferrer" class="footer-link">
+            <svg><use href="assets/sprite.svg#external-link"></use></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Left Bar (Box 2 Side) - Back Button when settings form is open -->
+      <div class="box2-side" id="box2Side">
+        <button class="back-btn" id="backBtn">
+          <svg><use href="assets/sprite.svg#chevron-left"></use></svg>
+          <span>Back</span>
+        </button>
+      </div>
+
+      <!-- Add User/Credential Form Container (Box 2) -->
+      <form class="box2-content" id="form_add_user">
+        <div class="warning-banner" id="log">
+          <svg><use href="assets/sprite.svg#info" id="logIcon"></use></svg>
+          <span id="logText"></span>
+        </div>
+
+        <div class="form-fields">
+          <div class="form-textbox">
+            <label class="required-asterisk" for="username">Login Info</label>
+            <div class="input-with-button">
+              <div class="input-wrapper">
+                <div class="input-icon">
+                  <svg><use href="assets/sprite.svg#mortar-board"></use></svg>
+                </div>
+                <input id="username" name="username" type="text" placeholder="IITKGP Roll Number" required />
+              </div>
+              <button type="button" id="username_submit_button" class="btn btn-primary icon-only-btn">
+                <svg><use href="assets/sprite.svg#chevron-right"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-textbox">
+            <div class="input-wrapper">
+              <div class="input-icon">
+                <svg><use href="assets/sprite.svg#key"></use></svg>
+              </div>
+              <input id="password" name="password" type="password" placeholder="ERP Password" required disabled />
+            </div>
+          </div>
+
+          <div class="security-questions-group">
+            <label class="required-asterisk">Security Questions (Auto-Fetched)</label>
+            
+            <div class="form-textbox">
+              <div class="input-wrapper">
+                <div class="input-icon">
+                  <svg><use href="assets/sprite.svg#help"></use></svg>
+                </div>
+                <input id="question_one" name="question" type="password" placeholder="ERP Question 1" required disabled />
+              </div>
+            </div>
+
+            <div class="form-textbox">
+              <div class="input-wrapper">
+                <div class="input-icon">
+                  <svg><use href="assets/sprite.svg#help"></use></svg>
+                </div>
+                <input id="question_two" name="question" type="password" placeholder="ERP Question 2" required disabled />
+              </div>
+            </div>
+
+            <div class="form-textbox">
+              <div class="input-wrapper">
+                <div class="input-icon">
+                  <svg><use href="assets/sprite.svg#help"></use></svg>
+                </div>
+                <input id="question_three" name="question" type="password" placeholder="ERP Question 3" required disabled />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-textbox">
+            <label for="pin">PIN (4-digit number for encryption - optional)</label>
+            <div class="input-wrapper">
+              <div class="input-icon">
+                <svg><use href="assets/sprite.svg#lock"></use></svg>
+              </div>
+              <input maxlength="4" pattern="^[0-9]{4}" id="pin" name="pin" type="password" placeholder="Set a 4-digit PIN to secure password" disabled />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button id="submit_form" type="submit" class="btn btn-primary" disabled>
+            <svg><use href="assets/sprite.svg#check"></use></svg>
+            <span>Save & Done</span>
+          </button>
+          <button id="reset_form" type="button" class="btn btn-secondary">
+            <svg><use href="assets/sprite.svg#bin"></use></svg>
+            <span>Clear & Reset</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Screen Loader -->
+    <div id="loader" class="screen-loader">
+      <svg class="spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
