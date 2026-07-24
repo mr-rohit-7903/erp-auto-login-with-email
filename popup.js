@@ -197,7 +197,7 @@ chrome.storage.local.get(
     };
 
     clearAuthBtn.onclick = () => {
-      chrome.storage.local.remove(['gmailToken', 'gmailTokenExpiry'], () => {
+      chrome.storage.local.remove(['gmailToken', 'gmailTokenExpiry', 'gmailRefreshToken'], () => {
         authStatusDiv.innerText = 'Disconnected. Token cleared.';
         authStatusDiv.className = 'status-msg text-gray-500';
       });

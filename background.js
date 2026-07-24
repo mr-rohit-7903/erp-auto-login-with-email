@@ -24,10 +24,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 async function handleGmailAuth(clientId, interactive) {
-  // Check cache first
-  const cached = await chrome.storage.local.get(['gmailToken', 'gmailTokenExpiry']);
+  // 1. Check if cached access token is still valid (with 60s buffer)
+  const cached = await chrome.storage.local.get(['gmailToken', 'gmailTokenExpiry', 'gmailRefreshToken']);
   if (cached.gmailToken && cached.gmailTokenExpiry && Date.now() < cached.gmailTokenExpiry - 60000) {
     return cached.gmailToken;
+  }
+
+  // 2. If we have a refresh token, use it to silently get a new access token
+  if (cached.gmailRefreshToken) {
+    try {
+      const refreshed = await refreshAccessToken(clientId, cached.gmailRefreshToken);
+      return refreshed;
+    } catch (e) {
+      console.warn('Refresh token failed, will re-authorize:', e.message);
+      // If refresh fails and we can't be interactive, throw
+      if (!interactive) {
+        throw new Error('Google authorization expired. Please open the extension popup and click "Authorize Gmail".');
+      }
+      // Otherwise fall through to interactive auth below
+    }
+  }
+
+  // 3. No refresh token or refresh failed — do the authorization code flow
+  if (!interactive) {
+    throw new Error('Google authorization required. Please open the extension popup and click "Authorize Gmail".');
   }
 
   const redirectUri = chrome.identity.getRedirectURL();
@@ -35,19 +55,18 @@ async function handleGmailAuth(clientId, interactive) {
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   authUrl.searchParams.set('client_id', clientId);
   authUrl.searchParams.set('redirect_uri', redirectUri);
-  authUrl.searchParams.set('response_type', 'token');
+  authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('scope', scopes.join(' '));
-  if (!interactive) {
-    authUrl.searchParams.set('prompt', 'none');
-  }
+  authUrl.searchParams.set('access_type', 'offline');
+  authUrl.searchParams.set('prompt', 'consent');
 
   return new Promise((resolve, reject) => {
     chrome.identity.launchWebAuthFlow(
       {
         url: authUrl.toString(),
-        interactive: !!interactive
+        interactive: true
       },
-      (responseUrl) => {
+      async (responseUrl) => {
         if (chrome.runtime.lastError || !responseUrl) {
           reject(chrome.runtime.lastError || new Error('Authorization flow failed or was cancelled'));
           return;
@@ -55,25 +74,87 @@ async function handleGmailAuth(clientId, interactive) {
 
         try {
           const url = new URL(responseUrl);
-          const params = new URLSearchParams(url.hash.substring(1));
-          const token = params.get('access_token');
-          const expiresIn = params.get('expires_in');
-          if (token) {
-            const expiry = Date.now() + (expiresIn ? parseInt(expiresIn, 10) : 3600) * 1000;
-            chrome.storage.local.set({
-              gmailToken: token,
-              gmailTokenExpiry: expiry
-            });
-            resolve(token);
-          } else {
-            reject(new Error('Access token not found in authentication response'));
+          const code = url.searchParams.get('code');
+          if (!code) {
+            reject(new Error('Authorization code not found in response'));
+            return;
           }
+
+          // Exchange the authorization code for access + refresh tokens
+          const tokenData = await exchangeCodeForTokens(clientId, code, redirectUri);
+          resolve(tokenData.access_token);
         } catch (e) {
           reject(e);
         }
       }
     );
   });
+}
+
+async function exchangeCodeForTokens(clientId, code, redirectUri) {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      code: code,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code'
+    })
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Token exchange failed: ${res.status} ${errBody}`);
+  }
+
+  const data = await res.json();
+  const expiry = Date.now() + (data.expires_in || 3600) * 1000;
+
+  const storageUpdate = {
+    gmailToken: data.access_token,
+    gmailTokenExpiry: expiry
+  };
+
+  // Google only returns refresh_token on the first authorization.
+  // Store it if present; never overwrite with undefined.
+  if (data.refresh_token) {
+    storageUpdate.gmailRefreshToken = data.refresh_token;
+  }
+
+  await chrome.storage.local.set(storageUpdate);
+  return data;
+}
+
+async function refreshAccessToken(clientId, refreshToken) {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token'
+    })
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    // If the refresh token has been revoked, clear it so user can re-authorize
+    if (res.status === 400 || res.status === 401) {
+      await chrome.storage.local.remove(['gmailRefreshToken', 'gmailToken', 'gmailTokenExpiry']);
+    }
+    throw new Error(`Token refresh failed: ${res.status} ${errBody}`);
+  }
+
+  const data = await res.json();
+  const expiry = Date.now() + (data.expires_in || 3600) * 1000;
+
+  await chrome.storage.local.set({
+    gmailToken: data.access_token,
+    gmailTokenExpiry: expiry
+  });
+
+  return data.access_token;
 }
 
 async function handleFetchOTP(clickedTime) {
