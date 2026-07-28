@@ -76,7 +76,7 @@ function displayMessageOnPopup(message, type = 'info', actions = false, onClickY
 
 // Load and Initialize Settings
 chrome.storage.local.get(
-  ['theme', 'bg', 'landingPage', 'useAltPINDialog', 'gmailOtpEnabled', 'googleClientId', 'gmailSearchQuery', 'deleteOtpAfterAutofill', 'authCredentials'],
+  ['theme', 'bg', 'landingPage', 'useAltPINDialog', 'gmailOtpEnabled', 'googleClientId', 'googleClientSecret', 'gmailSearchQuery', 'deleteOtpAfterAutofill', 'authCredentials'],
   (result) => {
     // 1. Initial Theme Setups
     const html = document.documentElement;
@@ -136,6 +136,7 @@ chrome.storage.local.get(
     const gmailOtpEnabledInput = document.getElementById('gmailOtpEnabled');
     const gmailSettingsDiv = document.getElementById('gmail_settings');
     const googleClientIdInput = document.getElementById('googleClientId');
+    const googleClientSecretInput = document.getElementById('googleClientSecret');
     const oauthRedirectUriInput = document.getElementById('oauthRedirectUri');
     const gmailSearchQueryInput = document.getElementById('gmailSearchQuery');
     const deleteOtpAfterAutofillInput = document.getElementById('deleteOtpAfterAutofill');
@@ -153,6 +154,7 @@ chrome.storage.local.get(
     gmailOtpEnabledInput.checked = result.gmailOtpEnabled || false;
     gmailSettingsDiv.style.display = gmailOtpEnabledInput.checked ? 'block' : 'none';
     googleClientIdInput.value = result.googleClientId || '';
+    googleClientSecretInput.value = result.googleClientSecret || '';
     gmailSearchQueryInput.value = result.gmailSearchQuery || 'from:erpkgp@adm.iitkgp.ac.in subject:"OTP"';
     deleteOtpAfterAutofillInput.checked = result.deleteOtpAfterAutofill || false;
 
@@ -166,6 +168,10 @@ chrome.storage.local.get(
       chrome.storage.local.set({ googleClientId: ev.target.value });
     };
 
+    googleClientSecretInput.oninput = (ev) => {
+      chrome.storage.local.set({ googleClientSecret: ev.target.value });
+    };
+
     gmailSearchQueryInput.oninput = (ev) => {
       chrome.storage.local.set({ gmailSearchQuery: ev.target.value });
     };
@@ -176,8 +182,9 @@ chrome.storage.local.get(
 
     authorizeGmailBtn.onclick = () => {
       const clientId = googleClientIdInput.value.trim();
-      if (!clientId) {
-        authStatusDiv.innerText = 'Error: Please enter a Google OAuth Client ID';
+      const clientSecret = googleClientSecretInput.value.trim();
+      if (!clientId || !clientSecret) {
+        authStatusDiv.innerText = 'Error: Please enter both Client ID and Client Secret';
         authStatusDiv.className = 'status-msg text-red-500';
         return;
       }
@@ -185,7 +192,7 @@ chrome.storage.local.get(
       authStatusDiv.innerText = 'Requesting authorization...';
       authStatusDiv.className = 'status-msg text-yellow-600 dark:text-yellow-400';
 
-      chrome.runtime.sendMessage({ action: 'testGmailAuth', clientId }, (response) => {
+      chrome.runtime.sendMessage({ action: 'testGmailAuth', clientId, clientSecret }, (response) => {
         if (response && response.success) {
           authStatusDiv.innerText = 'Authorization successful!';
           authStatusDiv.className = 'status-msg text-green-600 dark:text-green-400';
@@ -352,6 +359,11 @@ chrome.storage.local.get(
     // Submit Credentials Form
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      if (password.disabled) {
+        displayMessageOnPopup('Please fetch security questions first!', 'warning');
+        return;
+      }
       
       loader.style.opacity = '1';
       loader.style.pointerEvents = 'auto';

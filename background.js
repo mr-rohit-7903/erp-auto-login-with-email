@@ -14,7 +14,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.action === 'testGmailAuth') {
-    handleGmailAuth(message.clientId, true)
+    handleGmailAuth(message.clientId, message.clientSecret, true)
       .then((token) => sendResponse({ success: true, token }))
       .catch((err) => sendResponse({ success: false, error: err.message }));
     return true;
@@ -23,7 +23,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return false;
 });
 
-async function handleGmailAuth(clientId, interactive) {
+async function handleGmailAuth(clientId, clientSecret, interactive) {
   // 1. Check if cached access token is still valid (with 60s buffer)
   const cached = await chrome.storage.local.get(['gmailToken', 'gmailTokenExpiry', 'gmailRefreshToken']);
   if (cached.gmailToken && cached.gmailTokenExpiry && Date.now() < cached.gmailTokenExpiry - 60000) {
@@ -33,7 +33,7 @@ async function handleGmailAuth(clientId, interactive) {
   // 2. If we have a refresh token, use it to silently get a new access token
   if (cached.gmailRefreshToken) {
     try {
-      const refreshed = await refreshAccessToken(clientId, cached.gmailRefreshToken);
+      const refreshed = await refreshAccessToken(clientId, clientSecret, cached.gmailRefreshToken);
       return refreshed;
     } catch (e) {
       console.warn('Refresh token failed, will re-authorize:', e.message);
@@ -81,7 +81,7 @@ async function handleGmailAuth(clientId, interactive) {
           }
 
           // Exchange the authorization code for access + refresh tokens
-          const tokenData = await exchangeCodeForTokens(clientId, code, redirectUri);
+          const tokenData = await exchangeCodeForTokens(clientId, clientSecret, code, redirectUri);
           resolve(tokenData.access_token);
         } catch (e) {
           reject(e);
@@ -91,12 +91,13 @@ async function handleGmailAuth(clientId, interactive) {
   });
 }
 
-async function exchangeCodeForTokens(clientId, code, redirectUri) {
+async function exchangeCodeForTokens(clientId, clientSecret, code, redirectUri) {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: clientId,
+      client_secret: clientSecret,
       code: code,
       redirect_uri: redirectUri,
       grant_type: 'authorization_code'
@@ -126,12 +127,13 @@ async function exchangeCodeForTokens(clientId, code, redirectUri) {
   return data;
 }
 
-async function refreshAccessToken(clientId, refreshToken) {
+async function refreshAccessToken(clientId, clientSecret, refreshToken) {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: clientId,
+      client_secret: clientSecret,
       refresh_token: refreshToken,
       grant_type: 'refresh_token'
     })
@@ -161,17 +163,18 @@ async function handleFetchOTP(clickedTime) {
   const settings = await chrome.storage.local.get({
     gmailOtpEnabled: false,
     googleClientId: '',
+    googleClientSecret: '',
     gmailSearchQuery: 'from:erpkgp@adm.iitkgp.ac.in subject:"OTP"',
     deleteOtpAfterAutofill: false
   });
 
-  if (!settings.gmailOtpEnabled || !settings.googleClientId) {
-    throw new Error('Gmail OTP Auto-fetch is not enabled or configured in the extension options');
+  if (!settings.gmailOtpEnabled || !settings.googleClientId || !settings.googleClientSecret) {
+    throw new Error('Gmail OTP Auto-fetch is not enabled or properly configured in the extension options');
   }
 
   let token = '';
   try {
-    token = await handleGmailAuth(settings.googleClientId, false);
+    token = await handleGmailAuth(settings.googleClientId, settings.googleClientSecret, false);
   } catch (err) {
     throw new Error('Google authorization expired or required. Please open the extension popup and click "Authorize Gmail".');
   }

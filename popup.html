@@ -256,6 +256,11 @@
                   </div>
                   
                   <div class="form-textbox">
+                    <label class="sub-label" for="googleClientSecret">Google OAuth Client Secret</label>
+                    <input type="password" id="googleClientSecret" class="settings-input" placeholder="paste Client Secret here" />
+                  </div>
+                  
+                  <div class="form-textbox">
                     <label class="sub-label">OAuth Redirect URI</label>
                     <input type="text" id="oauthRedirectUri" readonly class="settings-input readonly-input" />
                     <span class="help-desc">Copy this to Google Cloud Console > Authorized redirect URIs</span>
@@ -428,7 +433,7 @@
               <div class="input-icon">
                 <svg><use href="assets/sprite.svg#lock"></use></svg>
               </div>
-              <input maxlength="4" pattern="^[0-9]{4}" id="pin" name="pin" type="password" placeholder="Set a 4-digit PIN to secure password" disabled />
+              <input maxlength="4" pattern="[0-9]{4}" id="pin" name="pin" type="password" placeholder="Set a 4-digit PIN to secure password" disabled />
             </div>
           </div>
         </div>
