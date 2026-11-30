@@ -283,16 +283,34 @@ function attachOtpListener(btn) {
 
   btn.addEventListener('click', () => {
     chrome.storage.local.get({ gmailOtpEnabled: false }, (settingsResult) => {
+      // Auto-dismiss SweetAlert modal when it appears
+      const swalInterval = setInterval(() => {
+        const swalTitle = document.querySelector('.swal2-title');
+        const swalConfirm = document.querySelector('.swal2-confirm, button.swal2-styled');
+        if (swalTitle) {
+          const text = (swalTitle.textContent || '').toLowerCase();
+          if (text.includes('unable') || text.includes('error') || text.includes('failed')) {
+            displayMessageOnErpLoginPage('ERP Error: ' + swalTitle.textContent, '#dc2626');
+            clearInterval(swalInterval);
+            return;
+          }
+        }
+        if (swalConfirm) {
+          swalConfirm.click();
+          clearInterval(swalInterval);
+        }
+      }, 150);
+      setTimeout(() => clearInterval(swalInterval), 8000);
+
       if (!settingsResult.gmailOtpEnabled) {
+        displayMessageOnErpLoginPage('OTP requested! Please enter the OTP received.', '#2563eb');
         return;
       }
 
       const clickedTime = Date.now();
-      displayMessageOnErpLoginPage('OTP requested. Waiting 3 seconds before checking Gmail...', '#2563eb');
+      displayMessageOnErpLoginPage('OTP requested! Checking Gmail for OTP...', '#2563eb');
 
       setTimeout(() => {
-        displayMessageOnErpLoginPage('Checking Gmail for OTP...', '#2563eb');
-
         chrome.runtime.sendMessage(
           {
             action: 'fetchOTP',
@@ -319,13 +337,13 @@ function attachOtpListener(btn) {
                 otpInput.dispatchEvent(new Event('input', { bubbles: true }));
                 otpInput.dispatchEvent(new Event('change', { bubbles: true }));
 
-                // Dismiss SweetAlert2 modal if showing
+                // Dismiss SweetAlert2 modal if still open
                 const swalConfirm = document.querySelector('.swal2-confirm, button.swal2-styled');
                 if (swalConfirm) {
                   swalConfirm.click();
                 }
 
-                displayMessageOnErpLoginPage('OTP filled successfully! Logging in...', '#16a34a');
+                displayMessageOnErpLoginPage('OTP filled! Logging in automatically...', '#16a34a');
 
                 const loginBtn = document.getElementById('loginFormSubmitButton') ||
                   document.getElementById('submit') ||
@@ -336,7 +354,7 @@ function attachOtpListener(btn) {
                 if (loginBtn) {
                   setTimeout(() => {
                     loginBtn.click();
-                  }, 800);
+                  }, 600);
                 } else {
                   const form = document.getElementById('loginForm');
                   if (form) form.submit();
@@ -350,7 +368,7 @@ function attachOtpListener(btn) {
             }
           }
         );
-      }, 3000);
+      }, 2000);
     });
   });
 }
@@ -478,7 +496,15 @@ const login = async (res) => {
       attachOtpListener(otpButton);
     }
 
-    displayMessageOnErpLoginPage("Credentials filled! Click 'Get OTP' to continue", '#10b981');
+    // Automatically trigger "Get OTP" without requiring the user to click anything!
+    displayMessageOnErpLoginPage('Credentials filled! Requesting OTP automatically...', '#2563eb');
+
+    setTimeout(() => {
+      const btnToClick = document.getElementById('getotp') || otpButton;
+      if (btnToClick) {
+        btnToClick.click();
+      }
+    }, 350);
   };
 
   // 1. Check if question is already populated
