@@ -271,13 +271,18 @@ function matchSecurityQuestion(questionText, credentials) {
   if (q2 && q2.length >= 8 && (norm.includes(q2) || q2.includes(norm))) return credentials.a2;
   if (q3 && q3.length >= 8 && (norm.includes(q3) || q3.includes(norm))) return credentials.a3;
 
-  // 3. Keyword overlap fallback
+  // 3. Significant keyword overlap
+  const stopwords = new Set([
+    'what', 'which', 'who', 'where', 'when', 'why', 'how',
+    'your', 'the', 'name', 'first', 'was', 'is', 'are', 'were',
+    'in', 'on', 'at', 'of', 'to', 'for', 'with', 'a', 'an'
+  ]);
   const getWords = (str) =>
     decodeHtmlEntities(str)
       .toLowerCase()
       .replace(/[^a-z0-9\s]/g, '')
       .split(/\s+/)
-      .filter((w) => w.length > 2 && !['what', 'your', 'the', 'name', 'which', 'who', 'where', 'when', 'was', 'is'].includes(w));
+      .filter((w) => w.length > 2 && !stopwords.has(w));
 
   const targetWords = getWords(questionText);
   const storedQs = [credentials.q1, credentials.q2, credentials.q3];
@@ -331,14 +336,17 @@ function attachOtpListener(btn) {
 
   btn.addEventListener('click', () => {
     chrome.storage.local.get({ gmailOtpEnabled: false }, (settingsResult) => {
-      // Auto-dismiss SweetAlert modal when it appears
+      // Monitor SweetAlert modal responses
       const swalInterval = setInterval(() => {
         const swalTitle = document.querySelector('.swal2-title');
+        const swalText = document.querySelector('.swal2-html-container');
         const swalConfirm = document.querySelector('.swal2-confirm, button.swal2-styled');
+
         if (swalTitle) {
           const text = (swalTitle.textContent || '').toLowerCase();
           if (text.includes('unable') || text.includes('error') || text.includes('failed')) {
-            displayMessageOnErpLoginPage('ERP Error: ' + swalTitle.textContent, '#dc2626');
+            const detail = swalText ? swalText.textContent : swalTitle.textContent;
+            displayMessageOnErpLoginPage('ERP Notice: ' + detail, '#dc2626');
             clearInterval(swalInterval);
             return;
           }
@@ -351,7 +359,7 @@ function attachOtpListener(btn) {
       setTimeout(() => clearInterval(swalInterval), 8000);
 
       if (!settingsResult.gmailOtpEnabled) {
-        displayMessageOnErpLoginPage('OTP requested! Please enter the OTP received.', '#2563eb');
+        displayMessageOnErpLoginPage('OTP requested! Please enter the OTP code.', '#2563eb');
         return;
       }
 
@@ -402,7 +410,7 @@ function attachOtpListener(btn) {
                 if (loginBtn) {
                   setTimeout(() => {
                     loginBtn.click();
-                  }, 600);
+                  }, 800);
                 } else {
                   const form = document.getElementById('loginForm');
                   if (form) form.submit();
@@ -416,7 +424,7 @@ function attachOtpListener(btn) {
             }
           }
         );
-      }, 2000);
+      }, 2500);
     });
   });
 }
@@ -445,7 +453,7 @@ const login = async (res) => {
     return;
   }
 
-  displayMessageOnErpLoginPage('Prefilling credentials! Please wait...');
+  displayMessageOnErpLoginPage('Preparing login credentials...', '#2563eb');
 
   const { requirePin, username } = credentials;
 
@@ -458,7 +466,15 @@ const login = async (res) => {
     }
   }
 
-  // Pre-attach OTP listener to Get OTP button if already on page
+  // Check URL sessionToken parameter as safety
+  const urlParams = new URLSearchParams(window.location.search);
+  const tokenFromUrl = urlParams.get('sessionToken');
+  const sessionTokenInput = document.getElementById('sessionToken');
+  if (tokenFromUrl && sessionTokenInput && !sessionTokenInput.value) {
+    sessionTokenInput.value = tokenFromUrl;
+  }
+
+  // Pre-attach OTP listener to Get OTP button
   const getOtpBtn = document.getElementById('getotp') ||
     Array.from(document.querySelectorAll('button, input[type="button"]')).find((b) => {
       const text = (b.textContent || b.value || '').toLowerCase();
@@ -467,27 +483,6 @@ const login = async (res) => {
   if (getOtpBtn) {
     attachOtpListener(getOtpBtn);
   }
-
-  // Set Username
-  usernameInput.value = username;
-  usernameInput.dispatchEvent(new Event('input', { bubbles: true }));
-  usernameInput.dispatchEvent(new Event('change', { bubbles: true }));
-
-  // Trigger page's jQuery blur handler directly in page context
-  const triggerScript = document.createElement('script');
-  triggerScript.textContent = `
-    if (window.$ && $('#user_id').length) {
-      $('#user_id').trigger('blur');
-    }
-  `;
-  (document.head || document.documentElement).appendChild(triggerScript);
-  triggerScript.remove();
-
-  // Also dispatch native events as backup
-  usernameInput.focus();
-  usernameInput.blur();
-  usernameInput.dispatchEvent(new Event('blur', { bubbles: true }));
-  usernameInput.dispatchEvent(new Event('focusout', { bubbles: true }));
 
   let filled = false;
 
@@ -521,58 +516,54 @@ const login = async (res) => {
       }
     }
 
-    displayMessageOnErpLoginPage('Prefilling credentials! Please wait...');
+    const shortQ = qText.length > 36 ? qText.substring(0, 33) + '...' : qText;
+    displayMessageOnErpLoginPage(`Question verified: "${shortQ}". Filling in 0.5s...`, '#2563eb');
 
-    const passwordInput = document.getElementById('password');
-    const answerInput = document.getElementById('answer');
-
-    if (passwordInput) {
-      passwordInput.value = finalPassword || '';
-      passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
-      passwordInput.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    if (answerInput) {
-      // Remove readonly on answer field and update value
-      answerInput.readOnly = false;
-      answerInput.removeAttribute('readonly');
-      answerInput.value = (finalAnswer || '').trim();
-      answerInput.dispatchEvent(new Event('input', { bubbles: true }));
-      answerInput.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    // Enable Get OTP button
-    const otpButton = document.getElementById('getotp') ||
-      Array.from(document.querySelectorAll('button, input[type="button"]')).find((b) => {
-        const text = (b.textContent || b.value || '').toLowerCase();
-        return text.includes('otp') && (text.includes('get') || text.includes('send'));
-      });
-
-    if (otpButton) {
-      otpButton.disabled = false;
-      otpButton.removeAttribute('disabled');
-      attachOtpListener(otpButton);
-    }
-
-    // Automatically trigger "Get OTP" without requiring the user to click anything!
-    displayMessageOnErpLoginPage('Credentials filled! Requesting OTP automatically...', '#2563eb');
-
+    // Smooth delay before filling answer
     setTimeout(() => {
-      const btnToClick = document.getElementById('getotp') || otpButton;
-      if (btnToClick) {
-        btnToClick.click();
+      const passwordInput = document.getElementById('password');
+      const answerInput = document.getElementById('answer');
+
+      if (passwordInput) {
+        passwordInput.value = finalPassword || '';
+        passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+        passwordInput.dispatchEvent(new Event('change', { bubbles: true }));
       }
-    }, 350);
+
+      if (answerInput) {
+        answerInput.readOnly = false;
+        answerInput.removeAttribute('readonly');
+        answerInput.value = (finalAnswer || '').trim();
+        answerInput.dispatchEvent(new Event('input', { bubbles: true }));
+        answerInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      // Enable Get OTP button
+      const otpButton = document.getElementById('getotp') ||
+        Array.from(document.querySelectorAll('button, input[type="button"]')).find((b) => {
+          const text = (b.textContent || b.value || '').toLowerCase();
+          return text.includes('otp') && (text.includes('get') || text.includes('send'));
+        });
+
+      if (otpButton) {
+        otpButton.disabled = false;
+        otpButton.removeAttribute('disabled');
+        attachOtpListener(otpButton);
+      }
+
+      // Helpful 1.5s delay before clicking Get OTP so the server session & form state settle
+      displayMessageOnErpLoginPage(`Answer filled! Requesting OTP in 1.5s...`, '#10b981');
+
+      setTimeout(() => {
+        const btnToClick = document.getElementById('getotp') || otpButton;
+        if (btnToClick) {
+          btnToClick.click();
+        }
+      }, 1500);
+    }, 500);
   };
 
-  // 1. Check if question is already populated
-  const immediateQ = getQuestionFromDOM();
-  if (immediateQ) {
-    await tryFillWithQuestion(immediateQ);
-    return;
-  }
-
-  // 2. Observe DOM mutations on answer_div / question
+  // Observe DOM mutations on answer_div / question
   const targetToObserve = document.getElementById('answer_div') || document.body;
   const observer = new MutationObserver(() => {
     const q = getQuestionFromDOM();
@@ -587,7 +578,36 @@ const login = async (res) => {
     characterData: true
   });
 
-  // 3. Fallback: ONLY if after 3.5s the question is still not updated by the page script
+  // Safe initial delay before setting username and triggering blur
+  // Allows the page's $(document).ready to finish registering all event listeners
+  setTimeout(() => {
+    usernameInput.focus();
+    usernameInput.value = username;
+    usernameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    usernameInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+    // Trigger page's jQuery blur handler in page context
+    const triggerScript = document.createElement('script');
+    triggerScript.textContent = `
+      if (window.$ && $('#user_id').length) {
+        $('#user_id').val('${username}').trigger('input').trigger('change').trigger('blur');
+      }
+    `;
+    (document.head || document.documentElement).appendChild(triggerScript);
+    triggerScript.remove();
+
+    usernameInput.blur();
+    usernameInput.dispatchEvent(new Event('blur', { bubbles: true }));
+    usernameInput.dispatchEvent(new Event('focusout', { bubbles: true }));
+
+    // Check if question is already available
+    const immediateQ = getQuestionFromDOM();
+    if (immediateQ) {
+      tryFillWithQuestion(immediateQ);
+    }
+  }, 600);
+
+  // Fallback: ONLY if after 4 seconds the question is STILL not updated by the page
   setTimeout(async () => {
     if (filled) return;
     const currentQ = getQuestionFromDOM();
@@ -613,7 +633,7 @@ const login = async (res) => {
     } catch (err) {
       console.warn('Fallback security question fetch failed:', err);
     }
-  }, 3500);
+  }, 4000);
 };
 
 // Initialize once DOM is ready
