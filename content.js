@@ -174,7 +174,6 @@ async function getPinFromDialog() {
   const inputs = pinDialog.querySelectorAll('.digit-group input');
   const closeBtn = pinDialog.querySelector('#pinDialogCloseBtn');
 
-  // Focus first input automatically
   setTimeout(() => inputs[0].focus(), 100);
 
   return new Promise((resolve) => {
@@ -229,27 +228,76 @@ function validateCredentials(cred) {
   );
 }
 
-function normalizeQuestionText(q) {
-  if (!q) return '';
-  return q.trim().replace(/\s+/g, ' ').toLowerCase().replace(/[?.:]+$/, '');
+// Robust HTML entity decoder and text normalizer
+function decodeHtmlEntities(str) {
+  if (!str) return '';
+  const txt = document.createElement('textarea');
+  txt.innerHTML = str;
+  return txt.value;
+}
+
+function cleanQuestion(str) {
+  if (!str) return '';
+  return decodeHtmlEntities(str)
+    .replace(/[\u2018\u2019]/g, "'") // replace curly single quotes with straight quote
+    .replace(/[\u201C\u201D]/g, '"') // replace curly double quotes with straight quote
+    .replace(/[^a-zA-Z0-9]/g, '')   // strip all spaces, symbols, and punctuation
+    .toLowerCase();
 }
 
 function matchSecurityQuestion(questionText, credentials) {
-  const norm = normalizeQuestionText(questionText);
+  const norm = cleanQuestion(questionText);
   if (!norm) return null;
 
-  const q1 = normalizeQuestionText(credentials.q1);
-  const q2 = normalizeQuestionText(credentials.q2);
-  const q3 = normalizeQuestionText(credentials.q3);
+  const q1 = cleanQuestion(credentials.q1);
+  const q2 = cleanQuestion(credentials.q2);
+  const q3 = cleanQuestion(credentials.q3);
 
-  if (norm === q1) return credentials.a1;
-  if (norm === q2) return credentials.a2;
-  if (norm === q3) return credentials.a3;
+  console.log('[ERP Auto-Login] Matching security question:', {
+    displayedQuestion: questionText,
+    cleanedDisplayed: norm,
+    cleanedQ1: q1,
+    cleanedQ2: q2,
+    cleanedQ3: q3
+  });
 
-  // Tolerant comparison: check if one contains the other
-  if (q1 && (norm.includes(q1) || q1.includes(norm))) return credentials.a1;
-  if (q2 && (norm.includes(q2) || q2.includes(norm))) return credentials.a2;
-  if (q3 && (norm.includes(q3) || q3.includes(norm))) return credentials.a3;
+  // 1. Exact alphanumeric match (ignores punctuation, case, quotes, spaces)
+  if (q1 && norm === q1) return credentials.a1;
+  if (q2 && norm === q2) return credentials.a2;
+  if (q3 && norm === q3) return credentials.a3;
+
+  // 2. Substring match (if at least 8 chars)
+  if (q1 && q1.length >= 8 && (norm.includes(q1) || q1.includes(norm))) return credentials.a1;
+  if (q2 && q2.length >= 8 && (norm.includes(q2) || q2.includes(norm))) return credentials.a2;
+  if (q3 && q3.length >= 8 && (norm.includes(q3) || q3.includes(norm))) return credentials.a3;
+
+  // 3. Keyword overlap fallback
+  const getWords = (str) =>
+    decodeHtmlEntities(str)
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, '')
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !['what', 'your', 'the', 'name', 'which', 'who', 'where', 'when', 'was', 'is'].includes(w));
+
+  const targetWords = getWords(questionText);
+  const storedQs = [credentials.q1, credentials.q2, credentials.q3];
+  const scores = storedQs.map((storedQ) => {
+    if (!storedQ) return 0;
+    const storedWords = getWords(storedQ);
+    let common = 0;
+    for (const w of targetWords) {
+      if (storedWords.includes(w)) common++;
+    }
+    return common;
+  });
+
+  const maxScore = Math.max(...scores);
+  if (maxScore > 0) {
+    const bestIndex = scores.indexOf(maxScore);
+    const answers = [credentials.a1, credentials.a2, credentials.a3];
+    console.log(`[ERP Auto-Login] Matched via keyword overlap to Q${bestIndex + 1}: ${storedQs[bestIndex]}`);
+    return answers[bestIndex];
+  }
 
   return null;
 }
@@ -425,7 +473,17 @@ const login = async (res) => {
   usernameInput.dispatchEvent(new Event('input', { bubbles: true }));
   usernameInput.dispatchEvent(new Event('change', { bubbles: true }));
 
-  // Focus and blur to trigger page's jQuery blur handler
+  // Trigger page's jQuery blur handler directly in page context
+  const triggerScript = document.createElement('script');
+  triggerScript.textContent = `
+    if (window.$ && $('#user_id').length) {
+      $('#user_id').trigger('blur');
+    }
+  `;
+  (document.head || document.documentElement).appendChild(triggerScript);
+  triggerScript.remove();
+
+  // Also dispatch native events as backup
   usernameInput.focus();
   usernameInput.blur();
   usernameInput.dispatchEvent(new Event('blur', { bubbles: true }));
@@ -469,7 +527,7 @@ const login = async (res) => {
     const answerInput = document.getElementById('answer');
 
     if (passwordInput) {
-      passwordInput.value = finalPassword;
+      passwordInput.value = finalPassword || '';
       passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
       passwordInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -478,7 +536,7 @@ const login = async (res) => {
       // Remove readonly on answer field and update value
       answerInput.readOnly = false;
       answerInput.removeAttribute('readonly');
-      answerInput.value = finalAnswer;
+      answerInput.value = (finalAnswer || '').trim();
       answerInput.dispatchEvent(new Event('input', { bubbles: true }));
       answerInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -529,7 +587,7 @@ const login = async (res) => {
     characterData: true
   });
 
-  // 3. Fallback: if after 1200ms the question is not updated by the page script, fetch directly
+  // 3. Fallback: ONLY if after 3.5s the question is still not updated by the page script
   setTimeout(async () => {
     if (filled) return;
     const currentQ = getQuestionFromDOM();
@@ -555,7 +613,7 @@ const login = async (res) => {
     } catch (err) {
       console.warn('Fallback security question fetch failed:', err);
     }
-  }, 1200);
+  }, 3500);
 };
 
 // Initialize once DOM is ready
