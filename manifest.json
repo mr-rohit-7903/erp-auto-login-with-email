@@ -27,7 +27,11 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://erp.iitkgp.ac.in/SSOAdministration/login.htm*"],
+      "matches": [
+        "*://erp.iitkgp.ac.in/*login.htm*",
+        "*://erp.iitkgp.ac.in/IIT_ERP3/*",
+        "*://erp.iitkgp.ac.in/SSOAdministration/*"
+      ],
       "js": ["content.js"]
     }
   ],

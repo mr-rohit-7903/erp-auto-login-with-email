@@ -13,19 +13,22 @@ function displayMessageOnErpLoginPage(message, color = '#3b82f6') {
   msg.style.cssText = `
     background: ${color};
     color: #ffffff;
-    font-weight: 500;
+    font-weight: 600;
     width: 100%;
-    padding: 8px 16px;
+    padding: 10px 16px;
     text-align: center;
-    font-family: system-ui, sans-serif;
-    font-size: 13px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 14px;
     box-sizing: border-box;
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 999999;
-    position: relative;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    z-index: 9999999;
+    position: sticky;
+    top: 0;
+    left: 0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    transition: all 0.2s ease;
   `;
   msg.textContent = message;
   document.body.prepend(msg);
@@ -90,7 +93,7 @@ async function getPinFromDialog() {
   pinDialog.style.cssText = `
     z-index: 2147483646 !important;
     position: fixed;
-    top: 20%;
+    top: 25%;
     left: 50%;
     transform: translate(-50%, -50%);
     width: 320px;
@@ -226,9 +229,141 @@ function validateCredentials(cred) {
   );
 }
 
+function normalizeQuestionText(q) {
+  if (!q) return '';
+  return q.trim().replace(/\s+/g, ' ').toLowerCase().replace(/[?.:]+$/, '');
+}
+
+function matchSecurityQuestion(questionText, credentials) {
+  const norm = normalizeQuestionText(questionText);
+  if (!norm) return null;
+
+  const q1 = normalizeQuestionText(credentials.q1);
+  const q2 = normalizeQuestionText(credentials.q2);
+  const q3 = normalizeQuestionText(credentials.q3);
+
+  if (norm === q1) return credentials.a1;
+  if (norm === q2) return credentials.a2;
+  if (norm === q3) return credentials.a3;
+
+  // Tolerant comparison: check if one contains the other
+  if (q1 && (norm.includes(q1) || q1.includes(norm))) return credentials.a1;
+  if (q2 && (norm.includes(q2) || q2.includes(norm))) return credentials.a2;
+  if (q3 && (norm.includes(q3) || q3.includes(norm))) return credentials.a3;
+
+  return null;
+}
+
+function getQuestionFromDOM() {
+  const qEl = document.getElementById('question');
+  if (qEl) {
+    const text = (qEl.textContent || qEl.innerText || '').trim();
+    if (text && text.toLowerCase() !== 'security question') {
+      return text;
+    }
+  }
+
+  const answerDiv = document.getElementById('answer_div');
+  if (answerDiv) {
+    const label = answerDiv.querySelector('label');
+    if (label) {
+      const text = (label.textContent || label.innerText || '').trim();
+      if (text && text.toLowerCase() !== 'security question') {
+        return text;
+      }
+    }
+  }
+
+  return '';
+}
+
+function attachOtpListener(btn) {
+  if (!btn || btn.__otpListenerAttached) return;
+  btn.__otpListenerAttached = true;
+
+  btn.addEventListener('click', () => {
+    chrome.storage.local.get({ gmailOtpEnabled: false }, (settingsResult) => {
+      if (!settingsResult.gmailOtpEnabled) {
+        return;
+      }
+
+      const clickedTime = Date.now();
+      displayMessageOnErpLoginPage('OTP requested. Waiting 3 seconds before checking Gmail...', '#2563eb');
+
+      setTimeout(() => {
+        displayMessageOnErpLoginPage('Checking Gmail for OTP...', '#2563eb');
+
+        chrome.runtime.sendMessage(
+          {
+            action: 'fetchOTP',
+            clickedTime: clickedTime
+          },
+          (response) => {
+            if (chrome.runtime.lastError) {
+              displayMessageOnErpLoginPage('Error: ' + chrome.runtime.lastError.message, '#dc2626');
+              return;
+            }
+
+            if (response && response.success) {
+              const otp = response.otp;
+              const otpInput = document.getElementById('email_otp1') ||
+                document.getElementById('email_otp') ||
+                document.querySelector('input[name="email_otp"]') ||
+                document.querySelector('input[placeholder*="OTP" i]');
+
+              if (otpInput) {
+                // Ensure field is editable
+                otpInput.readOnly = false;
+                otpInput.removeAttribute('readonly');
+                otpInput.value = otp;
+                otpInput.dispatchEvent(new Event('input', { bubbles: true }));
+                otpInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+                // Dismiss SweetAlert2 modal if showing
+                const swalConfirm = document.querySelector('.swal2-confirm, button.swal2-styled');
+                if (swalConfirm) {
+                  swalConfirm.click();
+                }
+
+                displayMessageOnErpLoginPage('OTP filled successfully! Logging in...', '#16a34a');
+
+                const loginBtn = document.getElementById('loginFormSubmitButton') ||
+                  document.getElementById('submit') ||
+                  document.getElementById('submit_button') ||
+                  document.querySelector('button[type="submit"]') ||
+                  document.querySelector('input[type="submit"]');
+
+                if (loginBtn) {
+                  setTimeout(() => {
+                    loginBtn.click();
+                  }, 800);
+                } else {
+                  const form = document.getElementById('loginForm');
+                  if (form) form.submit();
+                }
+              } else {
+                displayMessageOnErpLoginPage(`OTP fetched: ${otp}. Please enter it manually.`, '#d97706');
+              }
+            } else {
+              const errMsg = (response && response.error) || 'Failed to fetch OTP from Gmail';
+              displayMessageOnErpLoginPage(errMsg, '#dc2626');
+            }
+          }
+        );
+      }, 3000);
+    });
+  });
+}
+
 const login = async (res) => {
+  // Check if we are on an ERP login page
+  const usernameInput = document.getElementById('user_id');
+  if (!usernameInput) {
+    return;
+  }
+
   if (!res.authCredentials) {
-    displayMessageOnErpLoginPage('You have extension for automatic login. Please fill it', '#d97706');
+    displayMessageOnErpLoginPage('You have extension for automatic login. Please configure it in settings.', '#d97706');
     return;
   }
 
@@ -257,45 +392,57 @@ const login = async (res) => {
     }
   }
 
-  let password = '';
-  let question = '';
-  let answer = '';
+  // Pre-attach OTP listener to Get OTP button if already on page
+  const getOtpBtn = document.getElementById('getotp') ||
+    Array.from(document.querySelectorAll('button, input[type="button"]')).find((b) => {
+      const text = (b.textContent || b.value || '').toLowerCase();
+      return text.includes('otp') && (text.includes('get') || text.includes('send'));
+    });
+  if (getOtpBtn) {
+    attachOtpListener(getOtpBtn);
+  }
 
-  const usernameInput = document.getElementById('user_id');
+  // Set Username
+  usernameInput.value = username;
+  usernameInput.dispatchEvent(new Event('input', { bubbles: true }));
+  usernameInput.dispatchEvent(new Event('change', { bubbles: true }));
 
-  const observer = new MutationObserver(async (mutationList, observer) => {
-    let [mutation] = mutationList;
-    if (!mutation.addedNodes.length) return;
-    let [node] = mutation.addedNodes;
+  // Focus and blur to trigger page's jQuery blur handler
+  usernameInput.focus();
+  usernameInput.blur();
+  usernameInput.dispatchEvent(new Event('blur', { bubbles: true }));
+  usernameInput.dispatchEvent(new Event('focusout', { bubbles: true }));
 
-    question = (node.nodeValue || '').trim();
-    observer.disconnect();
+  let filled = false;
 
-    switch (question) {
-      case credentials.q1:
-        answer = credentials.a1;
-        break;
-      case credentials.q2:
-        answer = credentials.a2;
-        break;
-      case credentials.q3:
-        answer = credentials.a3;
-        break;
-      default:
-        displayMessageOnErpLoginPage('Invalid security question matched! Please update credentials in settings', '#dc2626');
-        return;
+  const tryFillWithQuestion = async (qText) => {
+    if (filled || !qText) return;
+
+    const matchedAnswer = matchSecurityQuestion(qText, credentials);
+    if (!matchedAnswer) {
+      displayMessageOnErpLoginPage(
+        `Security question "${qText}" does not match saved questions in settings!`,
+        '#dc2626'
+      );
+      return;
     }
+
+    filled = true;
+    if (observer) {
+      observer.disconnect();
+    }
+
+    let finalPassword = credentials.password;
+    let finalAnswer = matchedAnswer;
 
     if (requirePin) {
       try {
-        password = await decrypt(credentials.password, pin);
-        answer = await decrypt(answer, pin);
+        finalPassword = await decrypt(credentials.password, pin);
+        finalAnswer = await decrypt(matchedAnswer, pin);
       } catch (_) {
         displayMessageOnErpLoginPage('Incorrect PIN! Refresh page to retry.', '#dc2626');
         return;
       }
-    } else {
-      password = credentials.password;
     }
 
     displayMessageOnErpLoginPage('Prefilling credentials! Please wait...');
@@ -303,106 +450,107 @@ const login = async (res) => {
     const passwordInput = document.getElementById('password');
     const answerInput = document.getElementById('answer');
 
-    if (!passwordInput || !answerInput) {
-      displayMessageOnErpLoginPage('Login elements not found! Refresh page to retry.', '#dc2626');
-      return;
+    if (passwordInput) {
+      passwordInput.value = finalPassword;
+      passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+      passwordInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    passwordInput.value = password;
-    answerInput.value = answer;
+    if (answerInput) {
+      // Remove readonly on answer field and update value
+      answerInput.readOnly = false;
+      answerInput.removeAttribute('readonly');
+      answerInput.value = finalAnswer;
+      answerInput.dispatchEvent(new Event('input', { bubbles: true }));
+      answerInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
 
-    displayMessageOnErpLoginPage("Data filled! Click 'Send OTP' to continue", '#4b5563');
+    // Enable Get OTP button
+    const otpButton = document.getElementById('getotp') ||
+      Array.from(document.querySelectorAll('button, input[type="button"]')).find((b) => {
+        const text = (b.textContent || b.value || '').toLowerCase();
+        return text.includes('otp') && (text.includes('get') || text.includes('send'));
+      });
 
-    // Gmail OTP auto-fetch hook
-    const buttons = Array.from(document.querySelectorAll('button, input[type="button"], input[type="submit"]'));
-    const sendOtpBtn = buttons.find((b) => {
-      const text = (b.textContent || b.value || '').toLowerCase();
-      return text.includes('otp') && (text.includes('send') || text.includes('get'));
-    });
+    if (otpButton) {
+      otpButton.disabled = false;
+      otpButton.removeAttribute('disabled');
+      attachOtpListener(otpButton);
+    }
 
-    if (sendOtpBtn) {
-      if (!sendOtpBtn.__otpListenerAttached) {
-        sendOtpBtn.__otpListenerAttached = true;
+    displayMessageOnErpLoginPage("Credentials filled! Click 'Get OTP' to continue", '#10b981');
+  };
 
-        sendOtpBtn.addEventListener('click', () => {
-          chrome.storage.local.get({ gmailOtpEnabled: false }, (settingsResult) => {
-            if (!settingsResult.gmailOtpEnabled) {
-              return;
-            }
+  // 1. Check if question is already populated
+  const immediateQ = getQuestionFromDOM();
+  if (immediateQ) {
+    await tryFillWithQuestion(immediateQ);
+    return;
+  }
 
-            const clickedTime = Date.now();
-            displayMessageOnErpLoginPage('OTP requested. Waiting 3 seconds before checking Gmail...', '#2563eb');
-
-            setTimeout(() => {
-              displayMessageOnErpLoginPage('Checking Gmail for OTP...', '#2563eb');
-
-              chrome.runtime.sendMessage(
-                {
-                  action: 'fetchOTP',
-                  clickedTime: clickedTime
-                },
-                (response) => {
-                  if (chrome.runtime.lastError) {
-                    displayMessageOnErpLoginPage('Error: ' + chrome.runtime.lastError.message, '#dc2626');
-                    return;
-                  }
-
-                  if (response && response.success) {
-                    const otp = response.otp;
-                    const otpInput = (document.getElementById('email_otp') ||
-                      document.querySelector('input[placeholder*="OTP" i]') ||
-                      document.querySelector('input[name="email_otp"]'));
-
-                    if (otpInput) {
-                      otpInput.value = otp;
-                      otpInput.dispatchEvent(new Event('input', { bubbles: true }));
-                      otpInput.dispatchEvent(new Event('change', { bubbles: true }));
-                      displayMessageOnErpLoginPage('OTP filled successfully! Logging in...', '#16a34a');
-
-                      const loginBtn = (document.getElementById('submit') ||
-                        document.getElementById('submit_button') ||
-                        document.querySelector('input[type="submit"]') ||
-                        document.querySelector('button[type="submit"]'));
-
-                      if (loginBtn) {
-                        setTimeout(() => {
-                          loginBtn.click();
-                        }, 1000);
-                      }
-                    } else {
-                      displayMessageOnErpLoginPage(`OTP fetched: ${otp}. Please type it manually.`, '#d97706');
-                    }
-                  } else {
-                    const errMsg = (response && response.error) || 'Failed to fetch OTP';
-                    displayMessageOnErpLoginPage(errMsg, '#dc2626');
-                  }
-                }
-              );
-            }, 3000);
-          });
-        });
-      }
+  // 2. Observe DOM mutations on answer_div / question
+  const targetToObserve = document.getElementById('answer_div') || document.body;
+  const observer = new MutationObserver(() => {
+    const q = getQuestionFromDOM();
+    if (q) {
+      tryFillWithQuestion(q);
     }
   });
 
-  const answerDiv = document.getElementById('answer_div');
-  if (usernameInput && answerDiv) {
-    observer.observe(answerDiv, {
-      attributes: false,
-      childList: true,
-      subtree: true
-    });
+  observer.observe(targetToObserve, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
 
-    usernameInput.value = username;
-    usernameInput.blur();
-  }
+  // 3. Fallback: if after 1200ms the question is not updated by the page script, fetch directly
+  setTimeout(async () => {
+    if (filled) return;
+    const currentQ = getQuestionFromDOM();
+    if (currentQ) {
+      tryFillWithQuestion(currentQ);
+      return;
+    }
+
+    try {
+      const res = await fetch('getSecurityQues.htm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `user_id=${encodeURIComponent(username)}`
+      });
+      if (res.ok) {
+        const respText = (await res.text()).trim();
+        if (respText && respText !== 'FALSE') {
+          const qEl = document.getElementById('question');
+          if (qEl) qEl.innerHTML = respText;
+          tryFillWithQuestion(respText);
+        }
+      }
+    } catch (err) {
+      console.warn('Fallback security question fetch failed:', err);
+    }
+  }, 1200);
 };
 
-chrome.storage.local.get(
-  {
-    authCredentials: null,
-    landingPage: null,
-    useAltPINDialog: false
-  },
-  login
-);
+// Initialize once DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    chrome.storage.local.get(
+      {
+        authCredentials: null,
+        landingPage: null,
+        useAltPINDialog: false
+      },
+      login
+    );
+  });
+} else {
+  chrome.storage.local.get(
+    {
+      authCredentials: null,
+      landingPage: null,
+      useAltPINDialog: false
+    },
+    login
+  );
+}
