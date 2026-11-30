@@ -1,73 +1,123 @@
-# ERP Auto Login - IITKGP
+# 🚀 IITKGP ERP Auto Login (with Automated Gmail OTP)
 
-A clean, modern, and simplified version of the **IITKGP ERP Auto Login** extension. 
+> **Login to IIT Kharagpur ERP with ZERO clicks!**  
+> Just open the ERP page, sit back, and watch the extension autofill your Roll Number, Password, Security Answer, request the OTP, fetch the OTP code from your Gmail in the background, and log you in automatically!
 
-Unlike the original extension, this version requires **no build step, webpack compiling, postcss, or typescript**. It is built in "simple terms" using standard ES6 JavaScript, HTML5, and CSS3. You can load it directly into Brave, Chrome, Edge, or any Chromium-based browser.
+---
 
-## 📂 Codebase Directory Structure
+## ⚡ What Does This Do?
 
-The rebuilt codebase is structured flatly to make it easy to understand and inspect:
+1. **Autofills ERP Credentials**: Fills your Roll Number and Password.
+2. **Answers Security Questions**: Automatically detects the random security question asked by ERP and fills the correct answer.
+3. **Clicks "Get OTP" for you**: Automatically requests the OTP code.
+4. **Catches OTP from Gmail**: Reads the latest OTP email directly from your Gmail inbox using official Google APIs.
+5. **Logs you in**: Fills the OTP code and clicks **Log In** instantly!
 
-```text
-auto-login-extension/
-├── manifest.json      # Extension metadata and permission definitions
-├── background.js     # Background service worker (Gmail API connection & polling)
-├── content.js        # Injection script (DOM prefilling & alternative PIN popup)
-├── crypto.js         # Security logic (AES-GCM encryption & decryption via Web Crypto API)
-├── erp.js            # ERP API interface (automatic security question fetching)
-├── popup.html        # Main popup interface markup
-├── popup.css         # Modern visual styling (variables, animations, glassmorphism)
-├── popup.js          # Interactive popup state & storage controller
-├── assets/           # Icons and visual assets
-│   ├── sprite.svg    # Central SVG sprite sheet for UI icons
-│   └── images/       # IITKGP logo and theme background wallpapers
-└── README.md         # This installation & feature guide
+---
+
+## 📦 How to Install (Takes 30 Seconds)
+
+### Step 1: Download or Clone the Code
+If you haven't already, clone or download this repository to your computer:
+```bash
+git clone https://github.com/mr-rohit-7903/erp-auto-login-with-email.git
 ```
+*(Or click the green **Code** button on GitHub and choose **Download ZIP**, then unzip it into a folder).*
+
+### Step 2: Load into your Browser (Chrome, Brave, Edge)
+1. Open your browser and go to your extensions page:
+   - **Chrome**: `chrome://extensions/`
+   - **Brave**: `brave://extensions/`
+   - **Edge**: `edge://extensions/`
+2. Look at the top-right corner and turn **ON** the switch that says **Developer mode**.
+3. Look at the top-left corner and click the **Load unpacked** button.
+4. Select the folder where this project is located.
+5. 🎉 **Done!** You will now see the **ERP Auto Login** icon in your browser toolbar! (Click the puzzle piece icon in your toolbar and pin it 📌).
 
 ---
 
-## ✨ Features Added & Rebuilt
+## 🔑 How to Setup Your ERP Credentials
 
-1. **Vanilla Core (No Build Step Required)**:
-   - Replaced Webpack & TS compilation with standard ES6 imports (`type="module"`) in `popup.html` and `manifest.json`.
-   - Native DOM APIs replace previous heavy dependencies.
-2. **Premium Visual Design**:
-   - Integrated **Plus Jakarta Sans** as the default typography.
-   - Clean variables-driven dark and light themes.
-   - Elegant card design with glassmorphism backgrounds (`backdrop-filter`).
-   - Smooth iOS-style toggle switches and slide-in panel animations.
-   - Adaptive menu item hover scaling and button click transitions.
-3. **Robust PIN Verification Dialog**:
-   - Modern styled PIN prompt modal with auto-focus shifting and backspace tracking.
-   - Encrypts password and security answers using a key derived from the user's PIN via **PBKDF2** and **AES-GCM 256-bit** encryption.
-4. **Reliable Gmail OTP Fetching**:
-   - Background service worker polls Gmail inbox via standard Google API.
-   - Filters emails matching your custom query and extracts the 6-digit OTP code to submit automatically.
+1. Click on the extension icon in your browser toolbar to open the popup.
+2. Click **Credentials** (or the key icon).
+3. Fill in:
+   - **Roll Number** (User ID)
+   - **ERP Password**
+   - **Security Questions & Answers**: Click *Fetch Questions* or enter your 3 security questions and their corresponding answers.
+   - *(Optional)* Set a 4-digit PIN if you want your credentials encrypted.
+4. Make sure **Autologin** is turned **ON**.
+5. Click **Save Credentials**.
 
 ---
 
-## 🚀 How to Install and Load the Extension
+## ✉️ How to Setup Automatic Gmail OTP Fetching (Optional, but Amazing!)
 
-To run this rebuilt extension in your browser:
+> [!NOTE]
+> By connecting your own Google Cloud project, your credentials are 100% private to you. No third-party server ever touches your data or emails.
 
-1. Open your Chromium-based browser (Chrome, Brave, Edge, Opera, Vivaldi, etc.).
-2. Navigate to the extensions management page:
-   - URL: `chrome://extensions/` (or `brave://extensions/` in Brave).
-3. Enable **Developer mode** using the toggle switch in the top right corner.
-4. Click on the **Load unpacked** button in the top left.
-5. Select the extension directory from your file system.
-6. The extension is now loaded and will appear in your extensions list!
+Follow this simple recipe once:
 
----
-
-## ⚙️ How to Configure Gmail OTP Auto-Fetch
-
-If you want to automate OTP prefilling via Gmail:
-
+### 1. Create a Google Cloud Project
 1. Go to the [Google Cloud Console](https://console.cloud.google.com/).
-2. Create a project and set up OAuth Consent Screen (External/Internal user type).
-3. Under **Credentials**, click **Create Credentials** -> **OAuth Client ID**:
-   - Application Type: **Web application**.
-   - Under **Authorized redirect URIs**, paste the dynamic **OAuth Redirect URI** shown in the extension's Preference panel (looks like `https://<extension-id>.chromiumapp.org/`).
-4. Copy the generated **Client ID** and paste it into the Google OAuth Client ID field in the extension's Preferences.
-5. Click **Authorize** to connect your Gmail account securely.
+2. Log in with your IIT KGP email (or the Gmail where your ERP OTP arrives).
+3. In the top bar, click the project dropdown and click **New Project**.
+4. Name it `ERP-Auto-Login` and click **Create**.
+
+### 2. Enable the Gmail API
+1. In the top search bar of Google Cloud Console, search for **Gmail API**.
+2. Click on **Gmail API** from the results and click the blue **Enable** button.
+
+### 3. Configure OAuth Consent Screen
+1. In the left menu, click **APIs & Services** > **OAuth consent screen** (or **Audience**).
+2. Choose **External** (or **Internal** if using your GSuite account) and click **Create**.
+3. Enter an App Name (e.g. `ERP Login`) and your email address in the required fields. Click **Save and Continue**.
+4. Under **Test Users**, click **+ ADD USERS**, type your email address, and click **Save and Continue**.
+
+### 4. Create OAuth Client Credentials
+1. In the left menu, click **Credentials**.
+2. At the top, click **+ CREATE CREDENTIALS** > **OAuth client ID**.
+3. Under **Application type**, select **Web application**.
+4. Name it `ERP Extension`.
+5. Scroll down to **Authorized redirect URIs** and click **+ ADD URI**.
+6. Paste the exact **OAuth Redirect URI** shown in your extension popup:
+   ```text
+   https://hianmedhblomknonbbmalncjjffdligl.chromiumapp.org/
+   ```
+7. Click **Create**. A popup will appear showing your **Client ID** and **Client Secret**.
+
+### 5. Connect to the Extension
+1. Open the extension popup in your browser and click **Preferences** (gear icon).
+2. Turn **ON** the switch for **Gmail OTP Auto-fetch**.
+3. Paste your **Google OAuth Client ID**.
+4. Paste your **Google OAuth Client Secret**.
+5. *(Optional)* Turn **ON** **Delete OTP after filling** if you want your inbox kept clean.
+6. Click the blue **Authorize** button and choose your Google account to grant permission.
+
+---
+
+## 🎯 How to Use It Daily
+
+1. Open the [IIT KGP ERP Login Page](https://erp.iitkgp.ac.in/IIT_ERP3/).
+2. **Do nothing!** The extension will:
+   - Fill your User ID
+   - Answer the security question
+   - Fill your Password
+   - Request the OTP
+   - Fetch the OTP from Gmail
+   - Fill the OTP and log you in!
+3. Enjoy your instant login! ⚡
+
+---
+
+## 🛡️ Privacy & Security
+
+- **100% Local**: All your credentials, passwords, and security answers stay strictly inside your local browser's encrypted storage (`chrome.storage.local`).
+- **Zero Tracking**: There are no external tracking servers, analytics, or third-party databases.
+- **Direct Google API**: The extension communicates directly with Google's official Gmail APIs (`gmail.googleapis.com`) using your private OAuth token.
+
+---
+
+## 👨‍💻 Contributing & License
+
+Feel free to open an issue or submit a pull request if you want to improve this extension.  
+Distributed under the MIT License.
