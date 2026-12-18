@@ -111,13 +111,12 @@ Follow this simple recipe once:
 
 ## 🛡️ Privacy & Security
 
-- **100% Local**: All your credentials, passwords, and security answers stay strictly inside your local browser's encrypted storage (`chrome.storage.local`).
-- **Zero Tracking**: There are no external tracking servers, analytics, or third-party databases.
-- **Direct Google API**: The extension communicates directly with Google's official Gmail APIs (`gmail.googleapis.com`) using your private OAuth token.
+- **Browser-local data**: ERP credentials and settings are stored in `chrome.storage.local` inside the browser profile. They are not sent to a project server.
+- **Optional credential encryption**: The 4-digit PIN can enable local AES-GCM encryption of saved ERP secrets. It is protection for the local browser profile, not account authentication.
+- **No analytics**: No analytics, tracking service, or third-party project database is included.
+- **Direct Google API access**: Gmail OTP retrieval communicates with Google's Gmail API using credentials entered and authorized by the user.
+- **Sensitive permissions**: Review the source and grant Gmail access only to a trusted browser profile. Revoke Google access or clear extension storage if the feature is no longer needed.
 
----
+## ⚖️ License
 
-## 👨‍💻 Contributing & License
-
-Feel free to open an issue or submit a pull request if you want to improve this extension.  
-Distributed under the MIT License.
+This project is licensed under the MIT License. See [`LICENSE`](LICENSE).
